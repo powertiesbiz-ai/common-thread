@@ -7,7 +7,7 @@ everyone each day, a two-minute round, a streak to protect, and a
 shareable result. Part of the PowerTies Apps hub, listed in the
 Games part as a free app.
 
-- **Live:** https://common-thread.vercel.app
+- **Live:** https://powerties-common-thread.vercel.app
 - **Stack:** Vite 5 + React 18 + TypeScript, plain CSS. No backend.
 - **How it works:** the day's set is dealt in the browser from the
   calendar date (seeded PRNG), so every player gets the same set on

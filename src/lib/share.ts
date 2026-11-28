@@ -6,7 +6,7 @@
 import { shortDate } from "./dates";
 import { tierWord, type Tier } from "./game";
 
-export const APP_URL = "https://common-thread.vercel.app";
+export const APP_URL = "https://powerties-common-thread.vercel.app";
 
 export function buildShareText(args: {
   dateKey: string;

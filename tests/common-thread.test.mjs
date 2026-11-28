@@ -490,17 +490,17 @@ check("share: exact formats, found and not found, tier word included", () => {
   assert.equal(
     buildShareText({ dateKey: "2026-11-28", found: true, calledIn: 3, streak: 2, tier: "standard" }),
     "The Common Thread · Nov 28 (Standard) — called it in 3 · Streak: 2\\n" +
-      "Play today's game: https://common-thread.vercel.app",
+      "Play today's game: https://powerties-common-thread.vercel.app",
   );
   assert.equal(
     buildShareText({ dateKey: "2026-11-28", found: false, calledIn: null, streak: 2, tier: "hard" }),
     "The Common Thread · Nov 28 (Hard) — the thread got away today · Streak: 2\\n" +
-      "Play today's game: https://common-thread.vercel.app",
+      "Play today's game: https://powerties-common-thread.vercel.app",
   );
   assert.equal(
     buildShareText({ dateKey: "2026-12-25", found: true, calledIn: 1, streak: 9, tier: "easy" }),
     "The Common Thread · Dec 25 (Easy) — called it in 1 · Streak: 9\\n" +
-      "Play today's game: https://common-thread.vercel.app",
+      "Play today's game: https://powerties-common-thread.vercel.app",
   );
 });
 
