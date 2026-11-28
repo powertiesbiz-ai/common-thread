@@ -132,8 +132,19 @@ body {
   color: var(--ink);
 }
 
-.ct-banner .ct-hub-invite {
-  margin-top: 8px;
+/* The explore affordance: a real button at the END of the game
+   (results screen, locked panel), never a text link up top or
+   mid-panel. It is an anchor wearing the .ct-btn button styling. */
+.ct-explore {
+  margin-top: 14px;
+}
+
+a.ct-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
 }
 
 .ct-hub-link {

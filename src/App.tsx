@@ -147,13 +147,16 @@ export default function App() {
       </p>
     ) : null;
 
-  const hubInvite = (
-    <p className="ct-hub-invite">
-      While you wait, there's a whole page of apps to explore:{" "}
-      <a className="ct-hub-link" href={HUB_URL}>
+  // Keith's rule for every game: exploring the other apps is a
+  // button at the END of the game (the results screen and the locked
+  // come-back panel are the end states), never a link at the top or
+  // in the middle of play.
+  const exploreButton = (
+    <div className="ct-banner-actions ct-explore">
+      <a className="ct-btn ct-btn-explore" href={HUB_URL}>
         Explore the other PowerTies apps
       </a>
-    </p>
+    </div>
   );
 
   const door = (
@@ -204,7 +207,7 @@ export default function App() {
             ends.
           </p>
           {countdown}
-          {hubInvite}
+          {exploreButton}
         </section>
       ) : (
         <>
@@ -226,7 +229,6 @@ export default function App() {
               </p>
               {resultLine ? <p>{resultLine}</p> : null}
               {countdown}
-              {hubInvite}
               <div className="ct-banner-actions">
                 <button
                   type="button"
@@ -238,6 +240,7 @@ export default function App() {
               </div>
               {shareNote ? <p className="ct-note">{shareNote}</p> : null}
               {door}
+              {exploreButton}
             </section>
           )}
 

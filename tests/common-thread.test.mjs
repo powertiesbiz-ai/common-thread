@@ -33,11 +33,17 @@
  *  - Round persistence: the saved round round-trips; yesterday's
  *    round never loads for today.
  *  - Share text: the exact published formats, found and not found.
+ *  - Explore button (source-level, App.tsx/game.css): the
+ *    explore-other-apps affordance is a button-styled link to the
+ *    hub, it is the LAST element of both end-state panels (results
+ *    banner, after the Daily Dose door; locked come-back panel),
+ *    and no text-link invite survives anywhere.
  *
  * Usage: node tests/common-thread.test.mjs   (from the app root)
  */
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -508,18 +514,89 @@ console.log("\\n" + passed + " passed, " + failures.length + " failed");
 if (failures.length) process.exit(1);
 `;
 
-writeFileSync(join(staging, "driver.ts"), driver);
-execFileSync(
-  esbuildBin,
-  [
-    join(staging, "driver.ts"),
-    "--bundle",
-    "--platform=node",
-    "--format=esm",
-    `--outfile=${join(staging, "driver.mjs")}`,
-  ],
-  { stdio: "inherit" },
-);
-execFileSync(process.execPath, [join(staging, "driver.mjs")], {
-  stdio: "inherit",
+// ── Explore button placement (Keith's rule, Nov 27, 2026) ─────────
+// Source-level checks: the lib harness cannot render App.tsx, so the
+// button's shape and position are pinned against the source itself.
+let srcPassed = 0;
+const srcFailures = [];
+function srcCheck(name, fn) {
+  try { fn(); srcPassed++; console.log("PASS", name); }
+  catch (err) { srcFailures.push(name); console.log("FAIL", name, String(err)); }
+}
+
+const appSrc = readFileSync(join(root, "src", "App.tsx"), "utf8");
+const cssSrc = readFileSync(join(root, "src", "game.css"), "utf8");
+
+srcCheck("explore: the affordance is a button-styled link to the apps hub, defined once", () => {
+  assert.ok(appSrc.includes('const HUB_URL = "https://powerties-apps.vercel.app"'));
+  assert.ok(
+    appSrc.includes('className="ct-btn ct-btn-explore" href={HUB_URL}'),
+    "the explore element is not wearing the button styling",
+  );
+  assert.equal(
+    appSrc.split("Explore the other PowerTies apps").length - 1,
+    1,
+    "the explore label should appear exactly once (the shared button)",
+  );
+  assert.ok(cssSrc.includes("a.ct-btn"), "game.css gives the anchor real button layout");
 });
+
+srcCheck("explore: no text-link invite remains at the top or in the middle", () => {
+  assert.ok(!appSrc.includes("hubInvite"), "App.tsx still carries the old invite");
+  assert.ok(!appSrc.includes("ct-hub-invite"), "App.tsx still uses the invite class");
+  assert.ok(!cssSrc.includes("ct-hub-invite"), "game.css still styles the invite");
+  assert.ok(
+    !appSrc.includes("a whole page of apps to explore"),
+    "the old mid-panel invite copy is still present",
+  );
+});
+
+srcCheck("explore: on the results screen the button is last, after the Daily Dose door", () => {
+  const doorAt = appSrc.indexOf("{door}");
+  assert.ok(doorAt > -1, "the Daily Dose door is missing from the results screen");
+  const btnAt = appSrc.indexOf("{exploreButton}", doorAt);
+  assert.ok(btnAt > doorAt, "no explore button after the door");
+  const tail = appSrc.slice(btnAt, appSrc.indexOf("</section>", btnAt)).trim();
+  assert.equal(tail, "{exploreButton}", "something renders after the explore button");
+});
+
+srcCheck("explore: on the locked come-back panel the button is the last element", () => {
+  const panelAt = appSrc.indexOf("One theme a day.");
+  assert.ok(panelAt > -1, "the locked panel is missing");
+  const btnAt = appSrc.indexOf("{exploreButton}", panelAt);
+  assert.ok(btnAt > panelAt, "no explore button in the locked panel");
+  const tail = appSrc.slice(btnAt, appSrc.indexOf("</section>", btnAt)).trim();
+  assert.equal(tail, "{exploreButton}", "something renders after the explore button");
+});
+
+srcCheck("door: the Daily Dose newsletter line still stands on the results screen", () => {
+  assert.ok(
+    appSrc.includes('const NEWSLETTER_URL = "https://powerties-newsletter.beehiiv.com/subscribe"'),
+  );
+  assert.ok(appSrc.includes("Daily Dose of Power"), "the door copy is gone");
+  assert.ok(appSrc.includes("Subscribe free"), "the door link is gone");
+});
+
+console.log(`\nsource checks: ${srcPassed} passed, ${srcFailures.length} failed`);
+
+writeFileSync(join(staging, "driver.ts"), driver);
+let driverOk = true;
+try {
+  execFileSync(
+    esbuildBin,
+    [
+      join(staging, "driver.ts"),
+      "--bundle",
+      "--platform=node",
+      "--format=esm",
+      `--outfile=${join(staging, "driver.mjs")}`,
+    ],
+    { stdio: "inherit" },
+  );
+  execFileSync(process.execPath, [join(staging, "driver.mjs")], {
+    stdio: "inherit",
+  });
+} catch {
+  driverOk = false;
+}
+if (srcFailures.length || !driverOk) process.exit(1);
