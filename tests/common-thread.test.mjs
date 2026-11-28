@@ -12,9 +12,11 @@
  *    tier pool sizes, seasonal windows, no em dashes in bank copy.
  *  - Tier schedule: deterministic, distribution near the 30/45/25
  *    mix across a year, never three Hard days in a row.
- *  - Dealing: deterministic; seasonal priority in-window (Christmas,
- *    Tax Day, Independence Day, New Year); dealt sets match the
- *    day's tier outside windows; the no-repeat rotation deals a
+ *  - Dealing: deterministic; each seasonal set deals on its one
+ *    designated day (Christmas, Thanksgiving, Tax Day, Independence
+ *    Day, New Year) and no set deals on two consecutive days; dealt
+ *    sets match the day's tier on other days; the no-repeat rotation
+ *    deals a
  *    tier's whole pool before any set repeats.
  *  - Round state machine: word 1 on the table; reveal up to five;
  *    a wrong call forces the next word; a wrong call at five words
@@ -142,8 +144,13 @@ check("bank: every seasonal set is Easy and carries a valid window", () => {
     assert.ok(s.window, s.id + " has no window");
     assert.ok(md.test(s.window.start) && md.test(s.window.end), s.id);
     assert.ok(s.window.start <= s.window.end, s.id + " window wraps the year");
+    assert.ok(md.test(s.window.day), s.id + " day is not MM-DD");
+    assert.ok(s.window.start <= s.window.day && s.window.day <= s.window.end,
+      s.id + " designated day falls outside its window");
     assert.ok(s.window.label.length > 0, s.id);
   }
+  const ctDays = THEME_BANK.filter((x) => x.category === "seasonal").map((s) => s.window.day);
+  assert.equal(new Set(ctDays).size, ctDays.length, "two seasonal sets share a designated day");
   for (const s of THEME_BANK.filter((x) => x.category !== "seasonal")) {
     assert.equal(s.window, undefined, s.id + " non-seasonal set has a window");
   }
@@ -208,27 +215,58 @@ check("dealing: outside windows, the dealt set matches the day's tier and is in 
   }
 });
 
-check("dealing: seasonal sets take priority inside their windows", () => {
-  for (const key of ["2026-12-24", "2026-12-25", "2026-12-26"]) {
-    const s = seasonalSetForDate(key);
-    assert.ok(s && s.window.label === "Christmas", key + " is not a Christmas set");
-    assert.equal(dealForDate(key).set.id, s.id, key);
-    assert.equal(dealForDate(key).seasonal, true, key);
+check("dealing: a seasonal set deals on its one designated day, and only that day", () => {
+  // Christmas: set A deals Dec 25, set B deals Dec 26, and Dec 24 is
+  // a plain rotation day even though it sits inside the window.
+  assert.equal(seasonalSetForDate("2026-12-25")!.id, "sea-christmas-a");
+  assert.equal(seasonalSetForDate("2026-12-26")!.id, "sea-christmas-b");
+  assert.equal(dealForDate("2026-12-25").seasonal, true);
+  assert.equal(dealForDate("2026-12-26").seasonal, true);
+  assert.equal(seasonalSetForDate("2026-12-24"), null, "Dec 24 is in the window but is no set's day");
+  assert.equal(dealForDate("2026-12-24").seasonal, false);
+  // Thanksgiving: the one set deals on Nov 26 only, never across the
+  // whole window (the repeat Keith played on Nov 27 and 28, 2026).
+  assert.equal(seasonalSetForDate("2026-11-26")!.id, "sea-thanksgiving");
+  for (const key of ["2026-11-25", "2026-11-27", "2026-11-28"]) {
+    assert.equal(seasonalSetForDate(key), null, key + " is in the Thanksgiving window but is not its day");
+    assert.equal(isSeasonalDay(key), false, key);
+    assert.equal(dealForDate(key).seasonal, false, key);
   }
-  assert.notEqual(
-    seasonalSetForDate("2026-12-24")!.id,
-    seasonalSetForDate("2026-12-25")!.id,
-    "the two Christmas sets should rotate across the window",
-  );
-  for (const key of ["2026-04-13", "2026-04-14", "2026-04-15"]) {
-    assert.equal(seasonalSetForDate(key)!.window.label, "Tax Day", key);
-  }
+  // Single-set holidays land on their days; other in-window days are plain.
+  assert.equal(seasonalSetForDate("2026-04-15")!.window.label, "Tax Day");
+  assert.equal(seasonalSetForDate("2026-04-13"), null);
+  assert.equal(seasonalSetForDate("2026-04-14"), null);
   assert.equal(seasonalSetForDate("2026-07-04")!.window.label, "Independence Day");
   assert.equal(seasonalSetForDate("2026-01-01")!.window.label, "New Year");
   assert.equal(seasonalSetForDate("2026-10-31")!.window.label, "Halloween");
   assert.equal(seasonalSetForDate("2026-12-20"), null, "Dec 20 is outside every window");
   assert.equal(isSeasonalDay("2026-12-20"), false);
   assert.equal(isSeasonalDay("2026-12-25"), true);
+});
+
+check("dealing: no set deals on two consecutive days across 2026 and 2027", () => {
+  let prev = dealForDate("2026-01-01").set.id;
+  for (let i = 1; i < 730; i++) {
+    const key = addDays("2026-01-01", i);
+    const id = dealForDate(key).set.id;
+    assert.notEqual(id, prev, key + " dealt the same set as the day before");
+    prev = id;
+  }
+});
+
+check("dealing: every seasonal set deals exactly once a year, on its designated day", () => {
+  for (const year of ["2026", "2027"]) {
+    const counts = new Map<string, number>();
+    for (let i = 0; i < 365; i++) {
+      const dealt = dealForDate(addDays(year + "-01-01", i));
+      if (dealt.seasonal) counts.set(dealt.set.id, (counts.get(dealt.set.id) ?? 0) + 1);
+    }
+    for (const s of THEME_BANK.filter((x) => x.category === "seasonal" && x.season === ACTIVE_SEASON)) {
+      assert.equal(counts.get(s.id) ?? 0, 1, year + ": " + s.id + " did not deal exactly once");
+      assert.equal(seasonalSetForDate(year + "-" + s.window.day)!.id, s.id,
+        year + ": " + s.id + " is not the set dealt on its designated day");
+    }
+  }
 });
 
 check("dealing: no-repeat rotation — a tier's whole pool deals before any set repeats", () => {

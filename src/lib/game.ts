@@ -12,8 +12,11 @@
  * displayed during play — it has to be found.
  *
  * DEALING (deterministic, client-side, no server):
- *  - Seasonal sets take priority inside their window (holidays are
- *    deliberately obvious Easy days).
+ *  - Each seasonal set deals on exactly one designated day a
+ *    year, inside its window (holidays are deliberately obvious
+ *    Easy days). Every other day, including the rest of a window,
+ *    deals from the normal rotation, so a holiday set can never
+ *    repeat on back-to-back days.
  *  - Otherwise the day's tier comes from the block schedule shared
  *    with Balance the Books (20-day blocks, 6 Easy / 9 Standard /
  *    5 Hard, shuffled by seed, never three Hard in a row).
@@ -173,49 +176,25 @@ function monthDayOf(dateKey: string): string {
   return dateKey.slice(5); // "MM-DD"
 }
 
-/** True when a date key's MM-DD falls inside a set's window (inclusive). */
-function inWindow(dateKey: string, set: ThemeSet): boolean {
-  if (!set.window) return false;
-  const md = monthDayOf(dateKey);
-  return md >= set.window.start && md <= set.window.end;
-}
-
-/** True when the date falls in any active seasonal window. */
-export function isSeasonalDay(dateKey: string): boolean {
-  return activeBank().some(
-    (s) => s.category === "seasonal" && inWindow(dateKey, s),
-  );
-}
-
 /**
- * The seasonal set for a date, or null outside every window. When a
- * window holds several sets (Christmas has two), the day's position
- * inside the window picks which one; different windows never overlap
- * in the v1 bank, but if they ever did, the pick is still seeded and
- * stable for the date.
+ * The seasonal set for a date, or null. Each seasonal set deals on
+ * exactly one day a year: the designated `day` inside its window.
+ * Every other day, including the rest of the window, deals from the
+ * normal rotation, so a holiday set can never come up on two days
+ * in a row (or twice in the same year at all).
  */
 export function seasonalSetForDate(dateKey: string): ThemeSet | null {
-  const hits = activeBank().filter(
-    (s) => s.category === "seasonal" && inWindow(dateKey, s),
+  const md = monthDayOf(dateKey);
+  return (
+    activeBank().find(
+      (s) => s.category === "seasonal" && s.window?.day === md,
+    ) ?? null
   );
-  if (hits.length === 0) return null;
-  const labels = [...new Set(hits.map((s) => s.window!.label))].sort();
-  const label =
-    labels.length === 1
-      ? labels[0]
-      : labels[
-          Math.floor(
-            mulberry32(hashString(`common-thread:seasonal:${dateKey}`))() *
-              labels.length,
-          )
-        ];
-  const group = hits
-    .filter((s) => s.window!.label === label)
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
-  if (group.length === 1) return group[0];
-  const year = dateKey.slice(0, 4);
-  const offset = daysBetween(`${year}-${group[0].window!.start}`, dateKey);
-  return group[Math.abs(offset) % group.length];
+}
+
+/** True when the date is a seasonal set's one designated day. */
+export function isSeasonalDay(dateKey: string): boolean {
+  return seasonalSetForDate(dateKey) !== null;
 }
 
 /* ── The no-repeat rotation ───────────────────────────────────────── */
@@ -258,8 +237,8 @@ function cyclePermutation(tier: Tier, cycle: number): ThemeSet[] {
 
 /**
  * How many days of `tier` were dealt before `dateKey`, counting from
- * the rotation epoch and skipping seasonal days (seasonal days deal
- * from their own windows and never consume a rotation slot).
+ * the rotation epoch and skipping seasonal days (a seasonal day
+ * deals its one designated set and never consumes a rotation slot).
  */
 function tierDayIndex(dateKey: string, tier: Tier): number {
   let count = 0;

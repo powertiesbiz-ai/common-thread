@@ -18,8 +18,9 @@
  *
  * Categories: "business" (themes a small-business owner lives),
  * "general" (everyday life and wordplay), "seasonal" (holiday sets,
- * deliberately obvious and fun, dealt as Easy days inside their
- * window — seasonal sets take dealing priority in-window).
+ * deliberately obvious and fun. Each seasonal set deals on exactly
+ * one day a year, its designated day inside its window; every other
+ * day deals the normal rotation).
  *
  * No em dashes anywhere in bank copy (Keith's standing rule).
  */
@@ -42,9 +43,11 @@ export interface ThemeSet {
   season: number;
   /**
    * Seasonal sets only: the dealing window as MM-DD bounds in the
-   * same calendar year, inclusive both ends. Windows recur yearly.
+   * same calendar year, inclusive both ends, plus `day`: the one
+   * MM-DD inside the window on which this set deals each year.
+   * Windows recur yearly.
    */
-  window?: { start: string; end: string; label: string };
+  window?: { start: string; end: string; day: string; label: string };
 }
 
 /** The bank year currently being dealt. Flip this (data only) when a
@@ -821,7 +824,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["Carolers", "Wrapping paper", "Cookies left out", "A tree with lights", "Stockings"],
     decoys: ["Things in December", "Things at a winter fair", "Things at a birthday"],
     tier: "easy", category: "seasonal", tags: ["holiday", "christmas"], season: 2026,
-    window: { start: "12-24", end: "12-26", label: "Christmas" },
+    window: { start: "12-24", end: "12-26", day: "12-25", label: "Christmas" },
   },
   {
     id: "sea-christmas-b",
@@ -829,7 +832,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["Tinsel", "Eggnog", "The nice list", "Reindeer", "Midnight Mass"],
     decoys: ["Things at the North Pole", "Winter treats", "Things in a parade"],
     tier: "easy", category: "seasonal", tags: ["holiday", "christmas"], season: 2026,
-    window: { start: "12-24", end: "12-26", label: "Christmas" },
+    window: { start: "12-24", end: "12-26", day: "12-26", label: "Christmas" },
   },
   {
     id: "sea-thanksgiving",
@@ -837,7 +840,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A wishbone", "The kids' table", "Gravy on everything", "Leftovers for days", "Turkey"],
     decoys: ["Things at Sunday dinner", "Things in November", "Things at a feast"],
     tier: "easy", category: "seasonal", tags: ["holiday", "thanksgiving"], season: 2026,
-    window: { start: "11-25", end: "11-28", label: "Thanksgiving" },
+    window: { start: "11-25", end: "11-28", day: "11-26", label: "Thanksgiving" },
   },
   {
     id: "sea-july-fourth",
@@ -845,7 +848,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["Sparklers", "A parade down Main Street", "Red white and blue", "A backyard cookout", "Fireworks"],
     decoys: ["Things in summer", "Things at a fair", "Things at a birthday party"],
     tier: "easy", category: "seasonal", tags: ["holiday", "independence day"], season: 2026,
-    window: { start: "07-03", end: "07-05", label: "Independence Day" },
+    window: { start: "07-03", end: "07-05", day: "07-04", label: "Independence Day" },
   },
   {
     id: "sea-halloween",
@@ -853,7 +856,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A haunted house", "Carved pumpkins", "Candy by the handful", "Costumes", "Trick-or-treating"],
     decoys: ["Things in October", "Things at a carnival", "Things kids collect"],
     tier: "easy", category: "seasonal", tags: ["holiday", "halloween"], season: 2026,
-    window: { start: "10-30", end: "10-31", label: "Halloween" },
+    window: { start: "10-30", end: "10-31", day: "10-31", label: "Halloween" },
   },
   {
     id: "sea-valentines",
@@ -861,7 +864,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A hard-to-get reservation", "Chocolates", "Roses", "A card with a poem", "Hearts"],
     decoys: ["Things on an anniversary", "Things at a wedding", "Things that are red"],
     tier: "easy", category: "seasonal", tags: ["holiday", "valentines"], season: 2026,
-    window: { start: "02-13", end: "02-14", label: "Valentine's Day" },
+    window: { start: "02-13", end: "02-14", day: "02-14", label: "Valentine's Day" },
   },
   {
     id: "sea-new-year",
@@ -869,7 +872,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["Confetti", "A toast at midnight", "Resolutions", "A countdown", "A fresh start"],
     decoys: ["Things at a party", "Things in January", "Things you promise"],
     tier: "easy", category: "seasonal", tags: ["holiday", "new year"], season: 2026,
-    window: { start: "01-01", end: "01-02", label: "New Year" },
+    window: { start: "01-01", end: "01-02", day: "01-01", label: "New Year" },
   },
   {
     id: "sea-tax-day",
@@ -877,7 +880,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A shoebox of receipts", "Forms everywhere", "A refund daydream", "The April deadline", "Tax Day"],
     decoys: ["Things at year end", "Things at the bank", "Paperwork season"],
     tier: "easy", category: "seasonal", tags: ["holiday", "tax day"], season: 2026,
-    window: { start: "04-13", end: "04-15", label: "Tax Day" },
+    window: { start: "04-13", end: "04-15", day: "04-15", label: "Tax Day" },
   },
   {
     id: "sea-mothers-day",
@@ -885,7 +888,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A phone call", "Brunch reservations", "Flowers", "A card in the mail", "Mom's favorite cake"],
     decoys: ["Things on a birthday", "Things in May", "Things for grandma"],
     tier: "easy", category: "seasonal", tags: ["holiday", "mothers day"], season: 2026,
-    window: { start: "05-09", end: "05-10", label: "Mother's Day" },
+    window: { start: "05-09", end: "05-10", day: "05-10", label: "Mother's Day" },
   },
   {
     id: "sea-fathers-day",
@@ -893,7 +896,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A new tie", "Tools he chose himself", "A card", "The grill lit early", "A nap in his chair"],
     decoys: ["Things in June", "Things on a birthday", "Gifts for grandpa"],
     tier: "easy", category: "seasonal", tags: ["holiday", "fathers day"], season: 2026,
-    window: { start: "06-20", end: "06-21", label: "Father's Day" },
+    window: { start: "06-20", end: "06-21", day: "06-21", label: "Father's Day" },
   },
   {
     id: "sea-back-to-school",
@@ -901,7 +904,7 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["A supply list", "First-day photos", "Early bedtimes", "New shoes", "A new backpack"],
     decoys: ["Things in September", "Things at a store sale", "Things kids dread and love"],
     tier: "easy", category: "seasonal", tags: ["holiday", "back to school"], season: 2026,
-    window: { start: "08-24", end: "09-01", label: "Back to School" },
+    window: { start: "08-24", end: "09-01", day: "08-24", label: "Back to School" },
   },
   {
     id: "sea-labor-day",
@@ -909,6 +912,6 @@ export const THEME_BANK: readonly ThemeSet[] = [
     words: ["End-of-summer sales", "One more beach day", "A day off work", "The last cookout", "Summer's goodbye"],
     decoys: ["Things in September", "Things at a picnic", "Things at summer's end"],
     tier: "easy", category: "seasonal", tags: ["holiday", "labor day"], season: 2026,
-    window: { start: "09-05", end: "09-07", label: "Labor Day" },
+    window: { start: "09-05", end: "09-07", day: "09-07", label: "Labor Day" },
   },
 ];
